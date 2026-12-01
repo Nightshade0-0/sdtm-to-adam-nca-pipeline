@@ -2,3 +2,10 @@
 .Rhistory
 .RData
 .Ruserdata
+*.so
+*.dll
+*.o
+*_cache/
+*_files/
+renv/library/
+renv/staging/
