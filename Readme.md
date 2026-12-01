@@ -15,10 +15,9 @@ An end-to-end CDISC-compliant clinical data transformation pipeline built on the
    - Computes nominal and actual relative elapsed times post-first and post-most-recent dose (`NFRLT`, `AFRLT`, `NRRLT`, `ARRLT`).
    - Standardizes below-limit-of-quantification (BLQ) handling rules and derives primary analysis flags (`ANL01FL`) aligned with CDISC ADaM NCA Implementation Guide v1.0.
 
-3. **Dual Regulatory Export & Cryptographic Audit Manifest (`R/03_export_submission.R`)**
+3. **Regulatory Export & Cryptographic Audit Manifest (`R/03_export_submission.R`)**
    - Exports metadata-verified SAS v5 Transport files (`.xpt`) via `{haven}` and `{xportr}` compliant with the FDA Study Data Technical Conformance Guide.
-   - Generates modern CDISC Dataset-JSON v1.1 deliverables (`.json`) via `{datasetjson}`.
-   - Automatically writes a `SHA256SUMS.txt` cryptographic hash manifest covering every generated deliverable for audit trail verification.
+   - Automatically writes `audit_manifest.csv` containing SHA-256 cryptographic hashes covering generated submission deliverables for audit trail verification.
 
 ---
 
@@ -27,12 +26,15 @@ An end-to-end CDISC-compliant clinical data transformation pipeline built on the
     ├── R/
     │   ├── 01_build_adsl.R            # SDTM DM/EX -> ADaM ADSL derivation
     │   ├── 02_build_adnca.R           # SDTM PC + ADSL -> ADaM ADNCA derivation
-    │   └── 03_export_submission.R     # XPT + Dataset-JSON export & SHA-256 manifest
+    │   └── 03_export_submission.R     # ADaM XPT export & audit_manifest.csv
+    ├── tests/
+    │   └── testthat/
+    │       └── test-adam.R            # Automated ADSL, ADNCA & manifest unit tests
     ├── outputs/
-    │   ├── xpt/                       # FDA SAS v5 Transport deliverables
-    │   ├── json/                      # CDISC Dataset-JSON deliverables
-    │   └── SHA256SUMS.txt             # Cryptographic file integrity manifest
-    └── run_adam_pipeline.R            # Master orchestration script
+    │   └── adam/                      # ADaM .xpt datasets & audit_manifest.csv
+    ├── renv.lock                      # Deterministic package & hash lockfile
+    ├── run_adam_pipeline.R            # Master orchestration script
+    └── run_validation.R               # Automated FDA CSA verification runner
 
 ---
 
@@ -43,12 +45,26 @@ An end-to-end CDISC-compliant clinical data transformation pipeline built on the
 - Required R packages: `admiral`, `dplyr`, `lubridate`, `haven`, `xportr`, `datasetjson`, `digest`
 
 ### Execution
-Run the full SDTM-to-ADaM derivation, dual export, and SHA-256 checksum generation from the repository root:
+Run the full SDTM-to-ADaM derivation, dual export, and SHA-256 audit manifest generation from the repository root:
 
     source("run_adam_pipeline.R")
 
 ---
 
-## Regulatory & Quality Alignment
+## Regulatory & Validation Alignment (FDA CSA)
+
 - **Standards:** CDISC SDTM IG v3.4, ADaM IG v1.3, ADaM NCA v1.0, CDISC Dataset-JSON v1.1, FDA Study Data Technical Conformance Guide.
-- **Validation:** Engineered for deterministic reproducibility with `{renv}` dependency lockfiles and `{testthat}` unit verification suites under FDA Computer Software Assurance (CSA) principles.
+
+1. **Deterministic Dependency Locking (`{renv}`)**
+   - Exact R package versions and cryptographic source hashes are locked in `renv.lock`.
+   - Restore the exact verified environment on any machine:
+     ```r
+     renv::restore()
+     ```
+
+2. **Automated Unit Verification (`{testthat}`)**
+   - One-record-per-subject `ADSL` integrity, safety flag domain rules, `ADNCA` elapsed time derivations, and `audit_manifest.csv` existence are verified under `tests/testthat/`.
+   - Execute the full verification suite in one command:
+     ```r
+     source("run_validation.R")
+     ```
